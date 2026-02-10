@@ -1,3 +1,7 @@
+'use server';
+
+import { cookies } from "next/headers";
+
 const MODE = process.env.NEXT_PUBLIC_MODE || "dev";
 
 const BASE_URL = MODE === "prod" 
@@ -13,11 +17,12 @@ export const ApiServices = async (
 ) => {
   try {
     const url = new URL(`${BASE_URL}${endpoint}`);
+    const accessToken = (await cookies()).get('accessToken')?.value
 
     const options: RequestInit = {
       method,
       headers: {
-        "Content-Type": "application/json",
+         Authorization: `Bearer ${accessToken}`
       },
     };
 

@@ -1,41 +1,67 @@
-"use client"
+"use client";
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { message } from "antd";
+import { signIn, useSession } from "next-auth/react";
+import { ERROR_LOGIN } from "@/services/errorLogin";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"form">) {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [messageApi, contextHolder] = message.useMessage();
+  const { status } = useSession();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/";
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
 
-    setTimeout(() => {
-      document.cookie = "auth_token=mock_token_value; path=/; max-age=86400"
+    try {
+      const res = await signIn("credentials", {
+        redirect: false,
+        email,
+        password,
+      });
 
-      router.push("/main/order")
-      router.refresh()
-    }, 1000)
-  }
+      if (!res?.ok) {
+        const message =
+          ERROR_LOGIN[res?.error ?? ""] ?? "เกิดข้อผิดพลาด กรุณาลองใหม่";
+
+        messageApi.error(message);
+        return;
+      }
+
+      router.replace(callbackUrl);
+    } catch (err) {
+      console.log("🚀 ~ handleLogin ~ err:", (err as Error).message);
+      messageApi.error("ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <form 
+    <form
       onSubmit={handleLogin}
-      className={cn("flex flex-col gap-6", className)} 
+      className={cn("flex flex-col gap-6", className)}
       {...props}
     >
       <FieldGroup>
@@ -47,7 +73,7 @@ export function LoginForm({
         </div>
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" type="email" placeholder="m@example.com" required />
+          <Input id="email" type="email" placeholder="me@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
         </Field>
         <Field>
           <div className="flex items-center">
@@ -59,7 +85,7 @@ export function LoginForm({
               Forgot your password?
             </a>
           </div>
-          <Input id="password" type="password" required />
+          <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
         </Field>
         <Field>
           <Button type="submit" disabled={isLoading}>
@@ -77,5 +103,5 @@ export function LoginForm({
         </Field>
       </FieldGroup>
     </form>
-  )
+  );
 }
