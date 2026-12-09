@@ -1,15 +1,24 @@
 const MODE = process.env.NEXT_PUBLIC_MODE || "dev";
 
-const BASE_URL = MODE === "prod" 
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || (MODE === "prod"
   ? "https://pos-cafe-services.onrender.com" 
-  : "http://localhost:4444";
+  : "http://localhost:4444");
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, statusText: string) {
+    super(`API Error: ${statusText}`);
+    this.status = status;
+  }
+}
 
 export const ApiServices = async (
   method: HttpMethod, 
   endpoint: string, 
-  data?: Record<string, any> 
+  data?: object,
 ) => {
   try {
     const url = new URL(`${BASE_URL}${endpoint}`);
@@ -20,6 +29,15 @@ export const ApiServices = async (
         "Content-Type": "application/json",
       },
     };
+    if (endpoint !== "/auth/login" && typeof document !== "undefined") {
+      const token = document.cookie.match(/(?:^|;\s*)auth_token=([^;]+)/)?.[1];
+      if (token && token !== "mock_token_value") {
+        options.headers = {
+          ...options.headers,
+          Authorization: `Bearer ${decodeURIComponent(token)}`,
+        };
+      }
+    }
 
     if (method === "GET") {
       if (data) {
@@ -38,7 +56,7 @@ export const ApiServices = async (
     const response = await fetch(url.toString(), options);
 
     if (!response.ok) {
-      throw new Error(`API Error: ${response.statusText}`);
+      throw new ApiError(response.status, response.statusText);
     }
 
     return await response.json();

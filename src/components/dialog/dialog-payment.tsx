@@ -1,97 +1,109 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PaymentStatus } from "@/components/payment-status";
+import { OrderType } from "@/types/orderType";
 import { CartItemType } from "@/types/productType";
+import { PromptPayQr } from "../promptpay-qr";
 import { Button } from "../ui/button";
-import { SpinnerCustom } from "../loading";
+import { Spinner } from "../ui/spinner";
+
+export type PaymentDraft = {
+  items: CartItemType[];
+  promptPayTarget: string;
+  requestId: string;
+  queueNumber: string;
+};
 
 export function DialogPayment({
-  isOpen,
+  order,
+  draft,
   loadingPayment,
-  totalAmount,
   handleConfirm,
+  handleSaveDraft,
   handleClose,
-  menuForOrder,
-  readyPay
 }: {
-  isOpen: boolean;
+  order: OrderType | null;
+  draft?: PaymentDraft | null;
   loadingPayment: boolean;
-  totalAmount: number;
-  handleConfirm: (isPay: boolean) => void;
+  handleConfirm: (id: number) => void;
+  handleSaveDraft?: (paid: boolean) => void;
   handleClose: () => void;
-  menuForOrder: CartItemType[];
-  readyPay: boolean
 }) {
+  const paid = order?.isPay ?? false;
+  const lines = order
+    ? order.items.map((item) => ({ id: item.id, name: item.productName ?? item.product.name, quantity: item.quantity, price: item.price, sweetness: item.sweetness }))
+    : (draft?.items ?? []).map((item) => ({ id: item.lineId, name: item.name, quantity: item.quantity, price: item.price, sweetness: item.sweetness }));
+  const total = order?.totalPrice ?? lines.reduce((sum, item) => sum + item.quantity * item.price, 0);
+  const target = order?.promptPayTarget ?? draft?.promptPayTarget;
+  const queueNumber = order?.queueNumber ?? draft?.queueNumber;
+  const open = Boolean(order || draft);
+  const paidAt = order?.paidAt ? new Date(order.paidAt).toLocaleString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }) : null;
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-[600px] min-h-[50vh] [&>button]:hidden">
-        {loadingPayment ? (
-          <div className="w-full h-full flex items-center justify-center">
-            <SpinnerCustom />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-row gap-6 h-full">
-              <div className="flex flex-col flex-1 h-[400px] w-[55%]">
-                <p className="font-semibold mb-2 text-slate-700">
-                  รายการออเดอร์
-                </p>
-                <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar max-h-[300px]">
-                  {menuForOrder.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex justify-between items-start border-b border-slate-100 py-1 last:border-0"
-                    >
-                      <div className="flex flex-col gap-1">
-                        <span className="text-[12px] font-bold text-slate-800 leading-tight">
-                          {item.name}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          {item.quantity} x {item.price.toLocaleString()} ฿
-                        </span>
-                      </div>
-                      <span className="text-[12px] font-bold">
-                        {(item.price * item.quantity).toLocaleString()} ฿
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 pt-3 border-t border-slate-200 flex justify-between items-center">
-                  <span className="text-[16px] font-bold text-slate-800">
-                    รวมทั้งหมด
-                  </span>
-                  <span className="text-[16px] font-bold">
-                    {totalAmount.toLocaleString()} ฿
-                  </span>
-                </div>
-              </div>
-              <div className="w-[45%] flex flex-col items-center justify-center p-4">
-                <img src="/PromptPay.jpg" />
-                <img
-                  src={`https://promptpay.io/0935386680/${totalAmount}.png`}
-                  className="w-full object-contain mix-blend-multiply"
-                  alt="QR Code"
-                />
+    <Dialog open={open} onOpenChange={(open) => { if (!open && !loadingPayment) handleClose(); }}>
+      {open && (
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(48rem,calc(100%-3rem))] lg:max-h-[calc(100dvh-4rem)] lg:max-w-4xl [&>[data-slot=dialog-close]]:grid [&>[data-slot=dialog-close]]:size-9 [&>[data-slot=dialog-close]]:place-items-center" showCloseButton={!loadingPayment}>
+          <DialogHeader className="shrink-0 border-b px-4 py-4 pr-14 text-left sm:px-7 sm:py-6 sm:pr-16">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <DialogTitle className="min-w-0 wrap-anywhere text-2xl sm:text-3xl">{order ? `บิล ${queueNumber}` : `ชำระเงิน · คิว ${queueNumber}`}</DialogTitle>
+              {order && <PaymentStatus paid={paid} className="px-3 py-1.5" />}
+              {draft && <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">ยังไม่บันทึกบิล</span>}
+            </div>
+            <DialogDescription>
+              {paid
+                ? [order?.paymentMethod, paidAt].filter(Boolean).join(" · ") || "บิลนี้บันทึกการรับเงินแล้ว"
+                : "ตรวจสอบยอดโอนก่อนกดยืนยันรับเงิน"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className={`grid min-h-0 min-w-0 grid-cols-1 gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:gap-5 sm:px-7 sm:py-6 ${paid || !target ? "" : "sm:grid-cols-[minmax(0,1fr)_minmax(13rem,0.7fr)]"}`}>
+            <div className="min-w-0 self-start rounded-xl border bg-background p-4 sm:p-5">
+              <ul className="max-h-[clamp(6rem,26dvh,14rem)] divide-y overflow-y-auto pr-2 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-ring sm:max-h-[clamp(8rem,40dvh,22rem)]" tabIndex={0} aria-label="รายการออเดอร์">
+                {lines.map((item) => (
+                  <li key={item.id} className="flex justify-between gap-3 py-3 text-sm sm:text-base">
+                    <span className="min-w-0 wrap-anywhere">
+                      {item.name} × {item.quantity}
+                      {item.sweetness && <span className="block text-xs text-muted-foreground">หวาน {item.sweetness}</span>}
+                    </span>
+                    <span className="shrink-0 tabular-nums">฿{(item.price * item.quantity).toLocaleString("th-TH")}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t pt-4 font-semibold">
+                <span>{paid ? "ยอดที่รับแล้ว" : "ยอดที่ต้องรับ"}</span>
+                <span className="text-xl tabular-nums text-primary sm:text-3xl">฿{total.toLocaleString("th-TH")}</span>
               </div>
             </div>
-            <div className="flex gap-3 w-full">
-              {!readyPay && (
-              <Button
-                variant="outline"
-                className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200 active:scale-95"
-                onClick={() => handleConfirm(false)}
-              >
-                ชำระภายหลัง
-              </Button>
-              )}
-              <Button
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white transition-all duration-200 active:scale-95 border-transparent shadow-md"
-                onClick={() => handleConfirm(true)}
-              >
-                ชำระเงินแล้ว
-              </Button>
-            </div>
+            {!paid && target && <PromptPayQr amount={total} target={target} />}
           </div>
-        )}
-      </DialogContent>
+          <div className={`grid shrink-0 gap-2 border-t bg-card px-4 py-3 sm:gap-3 sm:px-7 sm:py-4 ${paid ? "justify-end" : "grid-cols-2"}`}>
+            {draft && (
+              <Button type="button" variant="ghost" className="col-span-2 justify-self-start px-2" disabled={loadingPayment} onClick={handleClose}>
+                กลับไปแก้รายการ
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              disabled={loadingPayment}
+              className="h-auto min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base"
+              onClick={draft ? () => handleSaveDraft?.(false) : handleClose}
+            >
+              {draft ? "บันทึกไว้รับเงินทีหลัง" : "ปิด"}
+            </Button>
+            {!paid && (
+              <Button
+                disabled={loadingPayment}
+                className="h-auto min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base"
+                onClick={() => order ? handleConfirm(order.id) : handleSaveDraft?.(true)}
+              >
+                {loadingPayment ? <><Spinner /> กำลังบันทึก…</> : "ยืนยันรับเงิน"}
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

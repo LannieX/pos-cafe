@@ -1,12 +1,5 @@
-import AppHeader from "@/components/header";
-import React from "react";
+import { redirect } from "next/navigation";
 
-const Dashboardpage = () => {
-  return (
-    <>
-      <div className="w-full h-screen bg-red-100">Dashboardpage</div>
-    </>
-  );
-};
-
-export default Dashboardpage;
+export default function MainPage() {
+  redirect("/main/order");
+}

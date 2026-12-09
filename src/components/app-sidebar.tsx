@@ -1,112 +1,89 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import { ChartNoAxesColumnIncreasing, Layers, LogOut, Package, QrCode, ReceiptText, Store } from "lucide-react";
+import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
+import { usePathname } from "next/navigation";
 import {
-  AudioWaveform,
-  Command,
-  Frame,
-  GalleryVerticalEnd,
-  Map,
-  PieChart,
-  SquareTerminal,
-} from "lucide-react"
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu,
+  SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
+} from "@/components/ui/sidebar";
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
-import { NavUser } from "@/components/nav-user"
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarRail,
-  useSidebar,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from "@/components/ui/sidebar"
-
-const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+const navigation = [
+  {
+    title: "หน้าร้าน",
+    items: [{ href: "/main/order", label: "หน้าขาย", icon: Store }],
   },
-  teams: [
-    {
-      name: "POS",
-      logo: GalleryVerticalEnd,
-      plan: "relax",
-    },
-  ],
-  dashboardNav: [
-    {
-      title: "Main Order",
-      url: "/main/order",
-      icon: SquareTerminal,
-      isActive: true,
-      items: [
-        {
-          title: "Order",
-          url: "/main/order",
-        },
-        {
-          title: "Order To Day",
-          url: "/main/order-today",
-        },
-      ],
-    },
-  ],
-  projects: [
-    {
-      name: "Product",
-      url: "/main/product",
-      icon: PieChart,
-    },
-         {
-      name: "User",
-      url: "/main/order",
-      icon: Frame,
-    },
-  ]
-}
+  {
+    title: "ยอดขาย",
+    items: [
+      { href: "/main/orders", label: "ออเดอร์", icon: ReceiptText },
+      { href: "/main/revenue", label: "สรุปรายได้", icon: ChartNoAxesColumnIncreasing },
+    ],
+  },
+  {
+    title: "จัดการร้าน",
+    items: [
+      { href: "/main/product", label: "จัดการสินค้า", icon: Package },
+      { href: "/main/categories", label: "จัดการหมวดหมู่", icon: Layers },
+      { href: "/main/payment-settings", label: "ตั้งค่าการรับเงิน", icon: QrCode },
+    ],
+  },
+];
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { toggleSidebar } = useSidebar()
+export function AppSidebar() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
 
-  const activeTeam = data.teams[0] 
+  function signOut() {
+    document.cookie = "auth_token=; Path=/; Max-Age=0; SameSite=Lax";
+    window.location.assign("/login");
+  }
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="border-b border-sidebar-border p-3 pr-14 lg:pr-3 group-data-[collapsible=icon]:p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-              onClick={toggleSidebar}
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <activeTeam.logo className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">
-                  {activeTeam.name}
-                </span>
-                <span className="truncate text-xs">{activeTeam.plan}</span>
-              </div>
+            <SidebarMenuButton asChild size="lg" tooltip="Café POS">
+              <Link href="/main/order" onClick={() => setOpenMobile(false)}>
+                <BrandMark className="size-8" />
+                <span className="truncate text-base font-medium">Café POS</span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={data.dashboardNav} />
-        <NavProjects projects={data.projects} />
+      <SidebarContent className="p-3 group-data-[collapsible=icon]:p-2">
+        {navigation.map(({ title, items }) => (
+          <SidebarGroup key={title} className="p-0">
+            <SidebarGroupLabel>{title}</SidebarGroupLabel>
+            <SidebarMenu>
+              {items.map(({ href, label, icon: Icon }) => (
+                <SidebarMenuItem key={href}>
+                  <SidebarMenuButton asChild isActive={pathname === href} tooltip={label} className="h-11 rounded-lg data-[active=true]:text-sidebar-primary">
+                    <Link href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpenMobile(false)}>
+                      <Icon aria-hidden="true" />
+                      <span>{label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
+      <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={signOut} tooltip="ออกจากระบบ" className="h-11 rounded-lg">
+              <LogOut aria-hidden="true" />
+              <span>ออกจากระบบ</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

@@ -2,7 +2,7 @@ export interface ProductDialogProps {
   isOpen: boolean;
   onClose: () => void;
   type: DialogType | null;
-  data?: any;
+  data?: ProductDataType;
 }
 
 export interface ProductDataType {
@@ -12,7 +12,7 @@ export interface ProductDataType {
   type: number;
   price: number;
   index: number;
-  soldOutDate: Date;
+  soldOutDate: string | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -25,6 +25,7 @@ export interface FormType {
   type: number;
   price: number;
   isActive: boolean;
+  soldOut?: boolean;
 }
 
 export interface ProductGroupType {
@@ -32,8 +33,18 @@ export interface ProductGroupType {
   name: string;
 }
 
+export interface ProductCategory extends ProductGroupType {
+  desc: string | null;
+  isActive: boolean;
+}
+
 export type DialogType = "create" | "edit" | "view";
 
+export const sweetnessLevels = ["0%", "50%", "100%", "150%"] as const;
+export type SweetnessLevel = (typeof sweetnessLevels)[number];
+
 export interface CartItemType extends ProductDataType {
+  lineId: number;
   quantity: number;
+  sweetness: SweetnessLevel;
 }
