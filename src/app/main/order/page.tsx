@@ -246,8 +246,7 @@ export default function OrderPage() {
       setCart([]);
       setLastOrder(order);
       setCartOpen(false);
-      setPaymentDraft(null);
-      setPaymentOrder(order.isPay ? order : null);
+      closePayment();
       toast.success(`${order.isPay ? "รับเงินแล้ว" : "บันทึกบิลแล้ว"} · คิว ${order.queueNumber}`);
     } catch (error) {
       if (error instanceof ApiError && error.status === 412) {
@@ -272,7 +271,7 @@ export default function OrderPage() {
     try {
       const { data: order } = await ConfirmOrderPayment(id);
       setLastOrder(order);
-      setPaymentOrder(order);
+      closePayment();
       toast.success(`รับเงินแล้ว · คิว ${order.queueNumber}`);
     } catch {
       toast.error("บันทึกการรับเงินไม่สำเร็จ กรุณาลองอีกครั้ง");

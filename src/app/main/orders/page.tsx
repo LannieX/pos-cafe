@@ -132,7 +132,7 @@ export default function OrdersPage() {
     try {
       const { data: updated } = await ConfirmOrderPayment(id);
       setOrders((items) => items.map((order) => order.id === updated.id ? updated : order));
-      setSelectedOrder(updated);
+      setSelectedOrder(null);
       toast.success(`รับเงินแล้ว · คิว ${updated.queueNumber}`);
     } catch {
       toast.error("บันทึกการรับเงินไม่สำเร็จ กรุณาลองอีกครั้ง");
