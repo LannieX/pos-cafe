@@ -25,8 +25,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico and brand-mark.svg (public brand artwork)
+     * - manifest.webmanifest, apple-icon.png, and app-icons/ (home screen installation)
      * - bg/ (public artwork used on the sign-in page)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|brand-mark.svg|bg/).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|brand-mark.svg|manifest\\.webmanifest$|apple-icon\\.png$|app-icons/|bg/).*)',
   ],
 }

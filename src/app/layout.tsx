@@ -13,6 +13,7 @@ const kanit = Kanit({
 export const metadata: Metadata = {
   title: "Café POS",
   description: "ระบบขายหน้าร้านสำหรับคาเฟ่",
+  appleWebApp: { capable: true, title: "Café POS" },
 };
 
 export default function RootLayout({
