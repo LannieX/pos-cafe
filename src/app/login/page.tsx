@@ -1,4 +1,5 @@
 import { BrandMark } from "@/components/brand-mark";
+import { CreatorCredit } from "@/components/creator-credit";
 import { LoginForm } from "@/components/login-form";
 
 export default function LoginPage() {
@@ -24,6 +25,7 @@ export default function LoginPage() {
             Café POS
           </div>
           <LoginForm />
+          <CreatorCredit className="mt-6" />
         </div>
       </div>
     </main>

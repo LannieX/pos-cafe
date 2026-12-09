@@ -3,6 +3,7 @@
 import { ChartNoAxesColumnIncreasing, Layers, LogOut, Package, QrCode, ReceiptText, Store } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
+import { CreatorCredit } from "@/components/creator-credit";
 import { usePathname } from "next/navigation";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu,
@@ -82,6 +83,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <CreatorCredit className="group-data-[collapsible=icon]:hidden" />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
